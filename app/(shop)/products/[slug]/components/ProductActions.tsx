@@ -1,6 +1,13 @@
 "use client";
 
-import { useMemo, useState, useCallback, useTransition, useEffect } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { useRouter } from "next/navigation";
 import { Minus, Plus, ShoppingCart, Zap, Ruler } from "lucide-react";
 import { useSession } from "next-auth/react";
@@ -12,17 +19,14 @@ import {
 } from "@/store/slices/cart.slice";
 import type { AppDispatch } from "@/store";
 import {
+  addToLocalCart,
   canUseServerCart,
   createCartItemOnServer,
   fetchServerCartSnapshot,
 } from "@/features/cart/api";
-import { computeCartSummary } from "@/features/cart/summary";
-import {
-  readLocalCart,
-  upsertLocalCartItem,
-  writeLocalCart,
-} from "@/features/cart/storage";
+import { writeLocalCart } from "@/features/cart/storage";
 import type { CartItem } from "@/features/cart/api";
+import { trackProductView } from "@/lib/analytics/meta-pixel";
 import { toast } from "@/lib/feedback";
 import { ButtonLoader } from "@/components/ui/loading";
 
@@ -256,6 +260,13 @@ const ProductActions = ({
       ? Math.round(((currentListPrice - unitPrice) / currentListPrice) * 100)
       : 0;
 
+  const viewedProduct = useRef<string | null>(null);
+  useEffect(() => {
+    if (viewedProduct.current === productId) return;
+    viewedProduct.current = productId;
+    trackProductView(productId, unitPrice);
+  }, [productId, unitPrice]);
+
   /* ---------- handlers -------------------------------------------- */
 
   const handleSelectColor = (color: string) => {
@@ -321,7 +332,6 @@ const ProductActions = ({
       return;
     }
 
-    const localBefore = readLocalCart();
     const optimisticItem: CartItem = {
       id: `local:${selectedVariant.id}`,
       productId,
@@ -339,9 +349,7 @@ const ProductActions = ({
       status: "ACTIVE",
     };
 
-    const nextLocal = upsertLocalCartItem(localBefore, optimisticItem);
-    writeLocalCart(nextLocal);
-    dispatch(setCartData({ items: nextLocal, summary: computeCartSummary(nextLocal) }));
+    dispatch(setCartData(addToLocalCart([optimisticItem])));
     toast.success(`${productName} added to cart`);
   };
 

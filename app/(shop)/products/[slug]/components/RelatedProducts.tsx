@@ -8,16 +8,14 @@ import { useSession } from 'next-auth/react'
 import { useDispatch } from 'react-redux'
 
 import {
+  addToLocalCart,
   canUseServerCart,
   createCartItemOnServer,
   fetchServerCartSnapshot,
   type CartItem,
 } from '@/features/cart/api'
-import { computeCartSummary } from '@/features/cart/summary'
 import {
   DEFAULT_CART_STOCK,
-  readLocalCart,
-  upsertLocalCartItem,
   writeLocalCart,
 } from '@/features/cart/storage'
 import { toast } from '@/lib/feedback'
@@ -95,7 +93,6 @@ const RelatedProducts: React.FC<RelatedProductsProps> = ({
       return
     }
 
-    const localBefore = readLocalCart()
     const optimisticItem: CartItem = {
       id: `local:${product.id}`,
       productId: product.id,
@@ -110,9 +107,7 @@ const RelatedProducts: React.FC<RelatedProductsProps> = ({
       status: 'ACTIVE',
     }
 
-    const nextLocal = upsertLocalCartItem(localBefore, optimisticItem)
-    writeLocalCart(nextLocal)
-    dispatch(setCartData({ items: nextLocal, summary: computeCartSummary(nextLocal) }))
+    dispatch(setCartData(addToLocalCart([optimisticItem])))
     setCartBusyId(null)
     toast.success('Added to cart')
   }, [cartBusyId, dispatch, session?.user?.role, status])

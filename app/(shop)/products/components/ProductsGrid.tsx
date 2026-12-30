@@ -11,16 +11,14 @@ import { useDispatch } from "react-redux";
 import { setCartData, setCartError as setCartErrorAction } from "@/store/slices/cart.slice";
 import type { AppDispatch } from "@/store";
 import {
+  addToLocalCart,
   canUseServerCart,
   createCartItemOnServer,
   fetchServerCartSnapshot,
 } from "@/features/cart/api";
-import { computeCartSummary } from "@/features/cart/summary";
 import { LoadingSpinner } from "@/components/ui/loading";
 import {
   DEFAULT_CART_STOCK,
-  readLocalCart,
-  upsertLocalCartItem,
   writeLocalCart,
 } from "@/features/cart/storage";
 import type { CartItem } from "@/features/cart/api";
@@ -157,7 +155,6 @@ function ListItem({ product }: { product: Product }) {
       return;
     }
 
-    const localBefore = readLocalCart();
     const optimisticItem: CartItem = {
       id: `local:${product.id}`,
       productId: product.id,
@@ -171,9 +168,7 @@ function ListItem({ product }: { product: Product }) {
       status: "ACTIVE",
     };
 
-    const nextLocal = upsertLocalCartItem(localBefore, optimisticItem);
-    writeLocalCart(nextLocal);
-    dispatch(setCartData({ items: nextLocal, summary: computeCartSummary(nextLocal) }));
+    dispatch(setCartData(addToLocalCart([optimisticItem])));
   };
 
   return (

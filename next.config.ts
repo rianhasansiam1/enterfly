@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+import { metaPixelId } from "./lib/config/meta-pixel";
+
 /* ------------------------------------------------------------------ */
 /*  1. NO-INDEX PATHS                                                  */
 /* ------------------------------------------------------------------ */
@@ -55,24 +57,27 @@ const scriptSrcDirective =
     ? "script-src 'self' 'unsafe-inline'"
     : "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
 
+const pixelScripts = metaPixelId ? " https://connect.facebook.net" : "";
+const pixelEvents = metaPixelId ? " https://www.facebook.com" : "";
+
 const cspDirectives = [
   /* Fallback for any directive not explicitly listed. */
   "default-src 'self'",
 
-  /* Scripts: self + inline (Next.js hydration). */
-  scriptSrcDirective,
+  /* Meta loads the Pixel library and its configuration from the same host. */
+  scriptSrcDirective + pixelScripts,
 
   /* Styles: self + inline (React style props, framer-motion, Tailwind). */
   "style-src 'self' 'unsafe-inline'",
 
   /* Images: self + data URIs (Next.js blur placeholders) + known CDNs. */
-  "img-src 'self' data: blob: https://images.unsplash.com https://lh3.googleusercontent.com https://i.ibb.co https://picsum.photos https://i.pravatar.cc https://api.dicebear.com",
+  "img-src 'self' data: blob: https://images.unsplash.com https://lh3.googleusercontent.com https://i.ibb.co https://picsum.photos https://i.pravatar.cc https://api.dicebear.com" + pixelEvents,
 
   /* Fonts: self only — next/font/google downloads at build time. */
   "font-src 'self'",
 
   /* Fetch / XHR / WebSocket destinations. */
-  "connect-src 'self' https://api.emailjs.com https://accounts.google.com",
+  "connect-src 'self' https://api.emailjs.com https://accounts.google.com" + pixelEvents + pixelScripts,
 
   /* Disallow embedding this site in any frame (clickjacking protection). */
   "frame-ancestors 'none'",

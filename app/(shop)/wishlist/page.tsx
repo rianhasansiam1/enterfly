@@ -24,15 +24,12 @@ import {
 } from "@/store/slices/cart.slice";
 import type { AppDispatch, RootState } from "@/store";
 import {
+  addToLocalCart,
   createCartItemOnServer as addCartItemOnServer,
   fetchServerCartSnapshot,
+  type CartItem,
 } from "@/features/cart/api";
-import { computeCartSummary } from "@/features/cart/summary";
-import {
-  readLocalCart,
-  upsertLocalCartItem,
-  writeLocalCart,
-} from "@/features/cart/storage";
+import { writeLocalCart } from "@/features/cart/storage";
 import {
   isServerWishlistRole,
   removeWishlistItemOnServer,
@@ -393,24 +390,19 @@ export default function WishlistPage() {
       return;
     }
 
-    const localBefore = readLocalCart();
-    const optimistic = toMove.reduce((acc, item) => {
-      return upsertLocalCartItem(acc, {
-        id: `local:${item.id}`,
-        productId: item.id,
-        name: item.name,
-        image: item.image,
-        quantity: 1,
-        unitPrice: item.price,
-        originalPrice: item.originalPrice ?? item.price,
-        lineTotal: item.price,
-        stock: 10,
-        status: "ACTIVE",
-      });
-    }, localBefore);
-
-    writeLocalCart(optimistic);
-    dispatch(setCartData({ items: optimistic, summary: computeCartSummary(optimistic) }));
+    const additions = toMove.map<CartItem>((item) => ({
+      id: `local:${item.id}`,
+      productId: item.id,
+      name: item.name,
+      image: item.image,
+      quantity: 1,
+      unitPrice: item.price,
+      originalPrice: item.originalPrice ?? item.price,
+      lineTotal: item.price,
+      stock: 10,
+      status: "ACTIVE",
+    }));
+    dispatch(setCartData(addToLocalCart(additions)));
 
     const removeIds = toMove.map((item) => item.id);
     removeSelection(removeIds);
@@ -519,8 +511,7 @@ export default function WishlistPage() {
             throw new Error(message);
           }
         } else {
-          const localBefore = readLocalCart();
-          const next = upsertLocalCartItem(localBefore, {
+          const addition: CartItem = {
             id: `local:${target.variantId ?? target.productId}`,
             productId: target.productId,
             variantId: target.variantId ?? null,
@@ -535,9 +526,8 @@ export default function WishlistPage() {
             lineTotal: target.price,
             stock: 10,
             status: "ACTIVE",
-          });
-          writeLocalCart(next);
-          dispatch(setCartData({ items: next, summary: computeCartSummary(next) }));
+          };
+          dispatch(setCartData(addToLocalCart([addition])));
         }
 
         removeSavedFromLocal(id);

@@ -20,6 +20,26 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Meta Pixel
+
+Set `NEXT_PUBLIC_META_PIXEL_ID` to the numeric Pixel ID in `.env.local` and in
+the deployment environment **before building**. Restart the development server
+or rebuild after changes. Leave it empty to disable tracking. This value is
+public. Keep Conversions API access tokens out of browser configuration.
+
+The storefront records `PageView` on navigation, `ViewContent` on product
+details, `AddToCart` on successful additions and `InitiateCheckout` on the
+first nonempty checkout preview. `Purchase` uses the server's order total and
+currency when the order is placed, including cash on delivery. Refreshing a
+receipt does not repeat it.
+
+To verify a deployment, use Test Events in Meta Events Manager and navigate
+between products. Check for one page view per navigation and one cart event
+per added product. Browsers with Global Privacy Control or Do Not Track
+enabled skip the Pixel.
+
+Run `npx tsx --test tests/meta-pixel.test.ts` for local checks without sending events to Meta.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

@@ -20,15 +20,13 @@ import {
 } from "@/store/slices/cart.slice";
 import type { AppDispatch, RootState } from "@/store";
 import {
+  addToLocalCart,
   canUseServerCart,
   createCartItemOnServer,
   fetchServerCartSnapshot,
 } from "@/features/cart/api";
-import { computeCartSummary } from "@/features/cart/summary";
 import {
   DEFAULT_CART_STOCK,
-  readLocalCart,
-  upsertLocalCartItem,
   writeLocalCart,
 } from "@/features/cart/storage";
 import {
@@ -202,7 +200,6 @@ export default function ProductCard({
       return;
     }
 
-    const localBefore = readLocalCart();
     const optimisticItem: CartItem = {
       id: `local:${id}`,
       productId: id,
@@ -216,9 +213,7 @@ export default function ProductCard({
       status: "ACTIVE",
     };
 
-    const nextLocal = upsertLocalCartItem(localBefore, optimisticItem);
-    writeLocalCart(nextLocal);
-    dispatch(setCartData({ items: nextLocal, summary: computeCartSummary(nextLocal) }));
+    dispatch(setCartData(addToLocalCart([optimisticItem])));
     toast.success("Added to cart");
   };
 

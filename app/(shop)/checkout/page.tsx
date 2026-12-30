@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -27,6 +27,7 @@ import {
 } from "@/store/slices/cart.slice";
 import { computeCartSummary } from "@/features/cart/summary";
 import type { AppDispatch, RootState } from "@/store";
+import { trackCheckout } from "@/lib/analytics/meta-pixel";
 import { toast } from "@/lib/feedback";
 import { CheckoutPageLoader } from "@/components/ui/loading";
 
@@ -122,6 +123,7 @@ function CheckoutPageInner() {
   } | null>(null);
 
   const [preview, setPreview] = useState<CheckoutPreview | null>(null);
+  const checkoutStarted = useRef(false);
   const [previewLoading, setPreviewLoading] = useState(true);
   const [previewError, setPreviewError] = useState<string | null>(null);
   // Bumping this token forces the preview effect to re-fetch even when
@@ -239,6 +241,12 @@ function CheckoutPageInner() {
 
         setPreview(next);
 
+        // Delivery and promo changes recalculate the same checkout.
+        if (!checkoutStarted.current && next.items.length > 0) {
+          checkoutStarted.current = true;
+          trackCheckout("InitiateCheckout", next.items, next.summary);
+        }
+
         if (appliedPromo && next.promo) {
           if (next.promo.ok) {
             setPromoFeedback({
@@ -355,6 +363,9 @@ function CheckoutPageInner() {
         promoCode: appliedPromo,
         clearCart: source.kind === "cart",
       });
+
+      // Count a placed order once, even if the customer revisits the receipt.
+      trackCheckout("Purchase", result.order.items, result.summary);
 
       // Cart is now empty server-side. Sync local state so the next
       // navigation doesn't show stale items.

@@ -24,6 +24,7 @@ import type { AppDispatch, RootState } from "@/store";
 import { buildCheckoutPath } from "@/features/checkout/promo-query";
 import {
   addToCartOnServer,
+  addToLocalCart,
   canUseServerCart,
   fetchServerCartSnapshot,
   removeCartItemOnServer,
@@ -387,11 +388,11 @@ export default function CartPage() {
           const existing = localCartBefore.find(
             (item) => cartItemKey(item) === savedKey,
           );
-          const nextItem: CartItem = existing
+          const addition: CartItem = existing
             ? {
                 ...existing,
-                quantity: existing.quantity + 1,
-                lineTotal: existing.unitPrice * (existing.quantity + 1),
+                quantity: 1,
+                lineTotal: existing.unitPrice,
               }
             : {
                 id: `local:${target.variantId ?? target.productId}`,
@@ -410,19 +411,7 @@ export default function CartPage() {
                 status: "ACTIVE",
               };
 
-          const localCartAfter = existing
-            ? localCartBefore.map((item) =>
-                cartItemKey(item) === savedKey ? nextItem : item,
-              )
-            : [nextItem, ...localCartBefore];
-
-          writeLocalCart(localCartAfter);
-          dispatch(
-            setCartData({
-              items: localCartAfter,
-              summary: computeCartSummary(localCartAfter),
-            }),
-          );
+          dispatch(setCartData(addToLocalCart([addition], localCartBefore)));
         }
 
         removeSavedFromLocal(id);

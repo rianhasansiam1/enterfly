@@ -1,12 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 
+import MetaPixel from "@/components/analytics/MetaPixel";
 import Footer from "@/components/layout/Footer";
 import Navbar from "@/components/layout/Navbar";
 import SiteChrome from "@/components/layout/SiteChrome";
 import TopBanner from "@/components/layout/TopBanner";
 import JsonLd from "@/components/seo/JsonLd";
+import { metaPixelId } from "@/lib/config/meta-pixel";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/seo/json-ld";
 import { siteConfig } from "@/lib/seo/site";
 
@@ -88,6 +91,11 @@ export default function RootLayout({
     >
       <body>
         <JsonLd data={[organizationJsonLd(), websiteJsonLd()]} />
+        {metaPixelId && (
+          <Suspense fallback={null}>
+            <MetaPixel />
+          </Suspense>
+        )}
         <Providers>
           <SiteChrome
             banner={<TopBanner />}

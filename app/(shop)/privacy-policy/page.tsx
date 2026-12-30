@@ -4,6 +4,7 @@ import PolicyContactBlock from "@/components/policy/PolicyContactBlock";
 import PolicyLayout from "@/components/policy/PolicyLayout";
 import PolicyList from "@/components/policy/PolicyList";
 import PolicySection from "@/components/policy/PolicySection";
+import { metaPixelId } from "@/lib/config/meta-pixel";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { siteConfig } from "@/lib/seo/site";
 
@@ -24,7 +25,7 @@ export const metadata: Metadata = buildMetadata({
   keywords: ["privacy policy", "data protection", "personal information", siteConfig.name],
 });
 
-const LAST_UPDATED = "2026-06-03";
+const LAST_UPDATED = "2026-12-30";
 
 export default function PrivacyPolicyPage() {
   return (
@@ -174,6 +175,16 @@ export default function PrivacyPolicyPage() {
             "Email delivery services for transactional notifications",
           ]}
         />
+        {metaPixelId && (
+          <p>
+            We use Meta Pixel to measure how ads lead to store visits and orders.
+            Meta may use cookies and receive page URLs, browser information, and
+            shopping activity such as product views, cart additions, checkout
+            starts and orders placed. Shopping events can include product IDs,
+            quantities, prices and currency. To disable the Pixel, enable Global
+            Privacy Control or Do Not Track in your browser before visiting.
+          </p>
+        )}
         <p>
           These providers only receive the information they need to perform their service, and they are
           expected to handle that information in line with applicable laws. We do not sell your personal

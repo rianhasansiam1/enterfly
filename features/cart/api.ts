@@ -1,4 +1,7 @@
+import { readLocalCart, upsertLocalCartItem, writeLocalCart } from "@/features/cart/storage";
+import { computeCartSummary } from "@/features/cart/summary";
 import { readApiData } from "@/features/http/api-envelope";
+import { trackAddToCart } from "@/lib/analytics/meta-pixel";
 
 export type CartStatus = "ACTIVE" | "INACTIVE";
 
@@ -48,6 +51,20 @@ export async function fetchServerCartSnapshot(): Promise<CartSnapshot> {
   );
 }
 
+// Only explicit additions count. Hydration, merges and quantity updates
+// also persist snapshots, so writeLocalCart itself must stay event-free.
+export function addToLocalCart(
+  additions: CartItem[],
+  current = readLocalCart(),
+): CartSnapshot {
+  const items = additions.reduce(upsertLocalCartItem, current);
+  writeLocalCart(items);
+  for (const item of additions) {
+    trackAddToCart(item.productId, item.unitPrice, item.quantity);
+  }
+  return { items, summary: computeCartSummary(items) };
+}
+
 export async function createCartItemOnServer(
   productId: string,
   quantity = 1,
@@ -64,7 +81,10 @@ export async function createCartItemOnServer(
     cache: "no-store",
   });
 
-  return readApiData<CartItem>(response, "Failed to add item to cart.");
+  const item = await readApiData<CartItem>(response, "Failed to add item to cart.");
+  // The returned quantity includes units already in the cart.
+  trackAddToCart(item.productId, item.unitPrice, quantity);
+  return item;
 }
 
 export async function addToCartOnServer(
